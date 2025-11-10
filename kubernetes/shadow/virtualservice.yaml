@@ -1,0 +1,53 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: aceest-fitness-shadow
+  namespace: aceest-fitness
+spec:
+  hosts:
+  - aceest-fitness-shadow
+  http:
+  - route:
+    - destination:
+        host: aceest-fitness-shadow
+        subset: production
+      weight: 100
+    mirror:
+      host: aceest-fitness-shadow
+      subset: shadow
+    mirrorPercentage:
+      value: 100.0  # Mirror 100% of production traffic to shadow
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: aceest-fitness-shadow
+  namespace: aceest-fitness
+spec:
+  host: aceest-fitness-shadow
+  subsets:
+  - name: production
+    labels:
+      track: production
+  - name: shadow
+    labels:
+      track: shadow
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aceest-fitness-shadow
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    deployment-strategy: shadow
+spec:
+  type: LoadBalancer
+  selector:
+    app: aceest-fitness
+    deployment-strategy: shadow
+  ports:
+  - name: http
+    protocol: TCP
+    port: 80
+    targetPort: 5000

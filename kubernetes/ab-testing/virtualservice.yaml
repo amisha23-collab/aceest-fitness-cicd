@@ -1,0 +1,61 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: aceest-fitness-ab
+  namespace: aceest-fitness
+spec:
+  hosts:
+  - aceest-fitness-ab
+  http:
+  - match:
+    - headers:
+        user-type:
+          exact: "premium"
+    route:
+    - destination:
+        host: aceest-fitness-ab
+        subset: v2
+      weight: 100
+  - route:
+    - destination:
+        host: aceest-fitness-ab
+        subset: v1
+      weight: 50  # 50% to version A
+    - destination:
+        host: aceest-fitness-ab
+        subset: v2
+      weight: 50  # 50% to version B
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: aceest-fitness-ab
+  namespace: aceest-fitness
+spec:
+  host: aceest-fitness-ab
+  subsets:
+  - name: v1
+    labels:
+      version: v1
+  - name: v2
+    labels:
+      version: v2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aceest-fitness-ab
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    deployment-strategy: ab-testing
+spec:
+  type: LoadBalancer
+  selector:
+    app: aceest-fitness
+    deployment-strategy: ab-testing
+  ports:
+  - name: http
+    protocol: TCP
+    port: 80
+    targetPort: 5000

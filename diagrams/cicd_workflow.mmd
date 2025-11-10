@@ -1,0 +1,34 @@
+graph TD
+    subgraph "Development Environment"
+        A[Developer] -- "1. Push Code" --> B{GitHub Repository};
+    end
+
+    subgraph "Continuous Integration (Jenkins)"
+        B -- "2. Webhook Trigger" --> C[Jenkins Pipeline];
+        C -- "3. Checkout Code" --> D[Build & Test Environment];
+        D -- "4. Run Pytest" --> E{Test Results & Coverage};
+        D -- "5. SonarQube Analysis" --> F{Code Quality Gate};
+        F -- "6. Quality Gate PASS" --> G[Build Docker Image];
+        G -- "7. Push to Docker Hub" --> H{Docker Hub Registry};
+    end
+
+    subgraph "Continuous Deployment (Kubernetes)"
+        H -- "8. New Image Available" --> I[Jenkins Deployment Job];
+        I -- "9. Deploy to Kubernetes" --> J{Kubernetes Cluster};
+        J -- "10. Pull Image" --> H;
+        J -- "Rolling Update" --> K1[Pods v1.2.1];
+        J -- "Blue-Green" --> K2[Blue/Green Envs];
+        J -- "Canary" --> K3[Canary/Stable Pods];
+    end
+
+    subgraph "Production Environment"
+        J -- "11. Serve Traffic" --> L[Users];
+    end
+
+    style A fill:#f9f,stroke:#333,stroke-width:2px
+    style L fill:#f9f,stroke:#333,stroke-width:2px
+    style B fill:#bbf,stroke:#333,stroke-width:2px
+    style H fill:#bbf,stroke:#333,stroke-width:2px
+    style J fill:#bbf,stroke:#333,stroke-width:2px
+    style C fill:#fb7,stroke:#333,stroke-width:2px
+    style I fill:#fb7,stroke:#333,stroke-width:2px

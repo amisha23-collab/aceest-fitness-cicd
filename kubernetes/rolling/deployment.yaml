@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aceest-fitness-rolling
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    deployment-strategy: rolling
+spec:
+  replicas: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # Maximum number of pods that can be created over desired replicas
+      maxUnavailable: 1  # Maximum number of pods that can be unavailable during update
+  selector:
+    matchLabels:
+      app: aceest-fitness
+      deployment-strategy: rolling
+  template:
+    metadata:
+      labels:
+        app: aceest-fitness
+        deployment-strategy: rolling
+    spec:
+      containers:
+      - name: aceest-fitness
+        image: docker.io/aceestfitness/aceest-fitness:1.2.0
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 5000
+          name: http
+          protocol: TCP
+        env:
+        - name: PORT
+          value: "5000"
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        - name: DEPLOYMENT_STRATEGY
+          value: "rolling"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+      restartPolicy: Always
+  minReadySeconds: 10  # Wait 10 seconds after pod is ready before marking as available
+  progressDeadlineSeconds: 600  # Fail deployment if not progressing after 10 minutes
